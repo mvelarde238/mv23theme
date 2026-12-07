@@ -2,6 +2,9 @@
 CHANGELOG
 **************************************************************************************************
 
+4.3.14 26-12-07
+- Builder Extension API (v1) introduced for extending builder functionalities through custom plugins
+
 4.3.13 26-11-28
 - Added preserve_value_when_hidden() for complex fields with device switcher
 

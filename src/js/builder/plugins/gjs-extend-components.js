@@ -97,6 +97,54 @@ window.gjsExtendComponents = function (editor) {
 
         return current;
     }
+
+    /**
+     * Propagates a datastore change to the rest of the builder: the component's
+     * custom view callback, or `datastoreChanged` + canvas re-render.
+     * Used by the debounced handler of the selected component and by
+     * editor.builderApi.refresh() for components that are not selected.
+     * `changed` defaults to the last changed attributes of the datastore.
+     */
+    function applyDatastoreChange(builder_comp_model, component, changed) {
+        try {
+            const group_builder_data = builder_comp_model.get('builder_data') ?? {};
+            changed = changed || builder_comp_model.datastore.changed || {};
+
+            // Ignore changes that only affect __tab (tab switching)
+            const keys = Object.keys(changed);
+            if (keys.length && keys[0] === '__tab') return;
+
+            // if custom_datastore_change_callback is set, skip default handling
+            if( group_builder_data.custom_datastore_change_callback ){
+                if( typeof component.view.custom_datastore_change_callback === 'function' ){
+                    component.view.custom_datastore_change_callback(changed);
+                }
+                return;
+            }
+
+            // Avoid re-rendering if specified in builder_data
+            if( group_builder_data.avoid_rerender ){
+                return;
+            }
+
+            // Validate using field.validate() before propagating changes
+            // const validation = validateDatastore(builder_comp_model);
+            // if (!validation.valid) {
+            //     editor.trigger('datastoreInvalid', builder_comp_model, component, validation.errors);
+            //     return;
+            // }
+
+            // Notify editor that datastore changed; allow other code to persist
+            editor.trigger('datastoreChanged', builder_comp_model, component);
+
+            // Re-render component view to reflect data changes
+            try { component.view && component.view.render && component.view.render(); } catch (e) {}
+        } catch (e) {}
+    }
+
+    // Public helpers (used by editor.builderApi)
+    editor.applyDatastoreChange = applyDatastoreChange;
+    editor.resolveDatastoreOwner = (component) => resolveDatastoreOwner(component, editor.getConfig());
     
     /**
     * When a component is created, check if it has a group associated with it
@@ -260,12 +308,32 @@ window.gjsExtendComponents = function (editor) {
     // Invalidate cache and clean up temporalCompStore when a component is removed.
     // GrapeJS fires component:remove for each descendant, so children are handled
     // automatically. We just need to clean both stores for the removed component.
+    // The datastore model is kept aside: undoing the removal puts the very same
+    // component back without firing component:create, and it needs its data again.
+    const removedStore = new Map();
+
     editor.on('component:remove', (component) => {
         const compId = component.attributes && component.attributes.__tempID;
         if (compId) {
             invalidateCache(compId);
-            delete editor.getConfig().temporalCompStore[compId];
+            const temporalCompStore = editor.getConfig().temporalCompStore;
+            if (temporalCompStore[compId]) removedStore.set(compId, temporalCompStore[compId]);
+            delete temporalCompStore[compId];
         }
+    });
+
+    // A removed component (and its descendants) that comes back, e.g. after
+    // undoing the removal, gets its datastore model back.
+    editor.on('component:add', (component) => {
+        if (!removedStore.size) return;
+        const temporalCompStore = editor.getConfig().temporalCompStore;
+        component.onAll((cmp) => {
+            const compId = cmp.attributes && cmp.attributes.__tempID;
+            if (compId && removedStore.has(compId) && !temporalCompStore[compId]) {
+                temporalCompStore[compId] = removedStore.get(compId);
+                removedStore.delete(compId);
+            }
+        });
     });
 
     // When a component is selected, check if it has a temporal UF model
@@ -368,40 +436,7 @@ window.gjsExtendComponents = function (editor) {
 
             // Debounced change handler
             const changeHandler = _.debounce(function () {
-                try {
-                    const group_builder_data = builder_comp_model.get('builder_data') ?? {};
-                    const changed = builder_comp_model.datastore.changed || {};
-
-                    // Ignore changes that only affect __tab (tab switching)
-                    const keys = Object.keys(changed);
-                    if (keys.length && keys[0] === '__tab') return;
-
-                    // if custom_datastore_change_callback is set, skip default handling
-                    if( group_builder_data.custom_datastore_change_callback ){
-                        if( typeof component.view.custom_datastore_change_callback === 'function' ){
-                            component.view.custom_datastore_change_callback(changed);
-                        }
-                        return;
-                    }
-
-                    // Avoid re-rendering if specified in builder_data
-                    if( group_builder_data.avoid_rerender ){
-                        return;
-                    }
-
-                    // Validate using field.validate() before propagating changes
-                    // const validation = validateDatastore(builder_comp_model);
-                    // if (!validation.valid) {
-                    //     editor.trigger('datastoreInvalid', builder_comp_model, component, validation.errors);
-                    //     return;
-                    // }
-
-                    // Notify editor that datastore changed; allow other code to persist
-                    editor.trigger('datastoreChanged', builder_comp_model, component);
-
-                    // Re-render component view to reflect data changes
-                    try { component.view && component.view.render && component.view.render(); } catch (e) {}
-                } catch (e) {}
+                applyDatastoreChange(builder_comp_model, component);
             }, 100);
 
             builder_comp_model.datastore.on('change', changeHandler);

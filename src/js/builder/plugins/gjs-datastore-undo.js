@@ -53,6 +53,12 @@ window.gjsDatastoreUndo = function (editor) {
      */
     var _fusionState = {};
 
+    /**
+     * Open batch (see "Batches" below) or null.
+     * { depth, label, entries }
+     */
+    var _batch = null;
+
     /** Reference to editor config where temporalCompStore lives. */
     const editorConfig = editor.getConfig();
 
@@ -158,32 +164,105 @@ window.gjsDatastoreUndo = function (editor) {
     }
 
     /* ------------------------------------------------------------------ */
+    /*  Pause tracking while an undo/redo settles                           */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * Undoing/redoing a datastore entry re-renders components, which can fire
+     * the debounced changeHandler (100 ms) in gjs-extend-components and
+     * 'datastoreChanged' listeners that write to models. Tracking stays paused
+     * until they settle so they don't create ghost entries.
+     *
+     * A grouped undo runs several of these handlers in the same tick, so the
+     * pause is reference-counted: the tracking state captured by the first call
+     * is the one restored by the last timer. (Restoring "the previous value" on
+     * every call leaves tracking disabled forever after a multi-entry undo.)
+     */
+    var SETTLE_DELAY = 150;
+    var _pauses = 0;
+    var _trackingBeforePause = true;
+
+    function pauseTracking() {
+        if (_pauses++ === 0) {
+            _trackingBeforePause = !!stack.track;
+            um.stopTracking();
+        }
+    }
+
+    function resumeTrackingWhenSettled() {
+        setTimeout(function () {
+            if (--_pauses === 0 && _trackingBeforePause) {
+                um.startTracking();
+            }
+            editor.trigger('update');
+        }, SETTLE_DELAY);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  Keep complex fields in sync with the datastore                      */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * A Complex field keeps a local copy of its value (field.values) that only
+     * its view refreshes. After a datastore value is replaced from code (undo,
+     * redo, builderApi.patch) the copy must be refreshed too: otherwise the next
+     * edit made in the settings sidebar writes the stale copy back and silently
+     * reverts the change.
+     */
+    function resyncComplexField(field) {
+        var values = field.values;
+        if (!values || typeof values.set !== 'function') return;
+
+        var value = field.getValue();
+        value = (value && typeof value === 'object') ? value : {};
+
+        // Drop keys that no longer exist ('__' keys are UF internals, e.g. __tab).
+        Object.keys(values.attributes).forEach(function (key) {
+            if (key.indexOf('__') !== 0 && !Object.prototype.hasOwnProperty.call(value, key)) {
+                values.unset(key, { silent: true });
+            }
+        });
+        values.set(value);
+
+        // Complex fields can be nested.
+        var group = field.get('groupModel');
+        var inner = group && group.get('fields');
+        if (inner && inner.each) inner.each(resyncComplexField);
+    }
+
+    /**
+     * @param {string}   compId Component __tempID.
+     * @param {string[]} [keys] Top-level fields to resync (default: all).
+     */
+    function resyncComplexFields(compId, keys) {
+        var model = (editorConfig.temporalCompStore || {})[compId];
+        var fields = model && model.get('fields');
+        if (!fields || !fields.each) return;
+        fields.each(function (field) {
+            if (!keys || keys.indexOf(field.get('name')) !== -1) resyncComplexField(field);
+        });
+    }
+
+    /* ------------------------------------------------------------------ */
     /*  Register custom undo type                                          */
     /* ------------------------------------------------------------------ */
 
     um.addUndoType('datastoreChange', {
         /** Called by C() when undoing a datastoreChange entry. */
         undo: function (object, before, after, options) {
-            // Pause tracking so the debounced changeHandler (100 ms) in
-            // gjs-extend-components and any 'datastoreChanged' listeners
-            // that call component.set() don't create ghost native entries.
-            var wasTracking = stack.track;
-            stack.track = false;
-
-            if (object && before) {
-                object.set(before);
+            pauseTracking();
+            try {
+                if (object && before) {
+                    object.set(before);
+                }
+                if (options && options.compId) {
+                    resyncComplexFields(options.compId, Object.keys(before || {}));
+                    rerenderComponent(options.compId);
+                    forceReselectComponent(options.compId);
+                }
+            } finally {
+                resumeTrackingWhenSettled();
             }
-            if (options && options.compId) {
-                rerenderComponent(options.compId);
-                forceReselectComponent(options.compId);
-            }
-
-            // Restore tracking after the debounced handler has settled,
-            // then refresh the History panel GUI.
-            setTimeout(function () {
-                stack.track = wasTracking;
-                editor.trigger('update');
-            }, 150);
 
             // Decrement dirty counter (undoing a change = one less unsaved change)
             var em = editor.em || editor.getModel();
@@ -194,21 +273,19 @@ window.gjsDatastoreUndo = function (editor) {
         },
         /** Called by C() when redoing a datastoreChange entry. */
         redo: function (object, before, after, options) {
-            var wasTracking = stack.track;
-            stack.track = false;
-
-            if (object && after) {
-                object.set(after);
+            pauseTracking();
+            try {
+                if (object && after) {
+                    object.set(after);
+                }
+                if (options && options.compId) {
+                    resyncComplexFields(options.compId, Object.keys(after || {}));
+                    rerenderComponent(options.compId);
+                    forceReselectComponent(options.compId);
+                }
+            } finally {
+                resumeTrackingWhenSettled();
             }
-            if (options && options.compId) {
-                rerenderComponent(options.compId);
-                forceReselectComponent(options.compId);
-            }
-
-            setTimeout(function () {
-                stack.track = wasTracking;
-                editor.trigger('update');
-            }, 150);
 
             // Re-increment dirty counter (redoing = change is back)
             var em = editor.em || editor.getModel();
@@ -237,7 +314,9 @@ window.gjsDatastoreUndo = function (editor) {
         // item in the stack AND we are within the fusion window, update
         // its `after` snapshot instead of creating a new entry.
         // This collapses an entire typing session into one undo step.
+        // Never merge while a batch is open: the batch owns its entries.
         if (fs
+            && !_batch
             && (now - fs.lastTime) < FUSION_WINDOW
             && fs.stackIndex === stack.length - 1
             && fs.stackIndex === stack.pointer) {
@@ -354,6 +433,96 @@ window.gjsDatastoreUndo = function (editor) {
             pushToStack(compId, datastore, before, after, gjsComponentName);
         });
     }
+
+    /* ------------------------------------------------------------------ */
+    /*  Batches: several changes, one undo/redo step                        */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * Entries added to the stack while a batch is open are collected so that
+     * endBatch() can give all of them the same magicFusionIndex: backbone-undo
+     * then undoes/redoes them together with a single Ctrl+Z / Ctrl+Y.
+     * Both datastore entries and native GrapesJS ones (component add/remove,
+     * style changes...) are part of the batch.
+     */
+    function onStackAdd(entry) {
+        if (_batch) _batch.entries.push(entry);
+    }
+
+    /**
+     * Open a batch. Calls can be nested: only the outermost pair has effect.
+     * @param {string} [label] Text shown for the step in the History panel.
+     */
+    function beginBatch(label) {
+        if (_batch) {
+            _batch.depth++;
+            return;
+        }
+        _batch = { depth: 1, label: label || '', entries: [] };
+        // A typing session that happened right before must not merge into the batch.
+        _fusionState = {};
+        stack.on('add', onStackAdd);
+    }
+
+    /**
+     * Close the batch opened by beginBatch().
+     * @return {number} How many undo entries were grouped (0 while nested).
+     */
+    function endBatch() {
+        if (!_batch || --_batch.depth > 0) return 0;
+
+        var batch = _batch;
+        _batch = null;
+        stack.off('add', onStackAdd);
+        _fusionState = {};
+
+        // Entries trimmed or shifted out of the stack meanwhile no longer matter.
+        var entries = batch.entries.filter(function (entry) {
+            return stack.indexOf(entry) !== -1;
+        });
+        if (!entries.length) return 0;
+
+        var fusionIndex = nextFusionIndex();
+        entries.forEach(function (entry) {
+            entry.set('magicFusionIndex', fusionIndex);
+            if (batch.label) {
+                var options = entry.get('options') || {};
+                options.action = batch.label;
+                entry.set('options', options);
+            }
+        });
+
+        editor.trigger('update');
+        return entries.length;
+    }
+
+    /**
+     * Close the batch and revert everything it did, leaving no redo entry.
+     * Used to keep a failed multi-step operation atomic.
+     */
+    function cancelBatch() {
+        if (!_batch) return;
+        _batch.depth = 1;
+        if (!endBatch()) return;
+
+        um.undo(true);
+        while (stack.length - 1 > stack.pointer) {
+            stack.pop();
+        }
+        editor.trigger('update');
+    }
+
+    editor.datastoreUndo = {
+        beginBatch: beginBatch,
+        endBatch: endBatch,
+        cancelBatch: cancelBatch,
+        isBatching: function () { return !!_batch; },
+        // Refresh the settings sidebar models/views of a component after its
+        // datastore was written from code (the UF inputs are one-way: they do
+        // not follow external writes).
+        resyncFields: resyncComplexFields,
+        refreshSettings: forceReselectComponent
+    };
 
     /* ------------------------------------------------------------------ */
     /*  Hook into component lifecycle                                      */

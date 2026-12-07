@@ -13,6 +13,16 @@ use Core\Includes\Theme_Version;
  */
 class Ultimate_Builder {
 	/**
+	 * Version of the public extension API offered to plugins: the 'ultimate_builder.*'
+	 * filters in PHP and `editor.builderApi` in JavaScript. It only changes on breaking changes.
+	 * See src/js/builder/docs/BUILDER-EXTENSION-API.md.
+	 *
+	 * @since 1.0
+	 * @var int
+	 */
+	public const EXTENSION_API_VERSION = 1;
+
+	/**
 	 * Static instance of the class.
 	 *
 	 * @since 1.0
@@ -59,6 +69,8 @@ class Ultimate_Builder {
 		[ 'name' => 'gjsExtendComponents', 'handler' => 'gjs-extend-components', 'isComponent' => false ],
 		// gjsDatastoreUndo: must load after gjsExtendComponents (depends on temporalCompStore)
 		[ 'name' => 'gjsDatastoreUndo', 'handler' => 'gjs-datastore-undo', 'isComponent' => false ],
+		// gjsBuilderApi: public extension API (editor.builderApi). Must load after gjsExtendComponents and gjsDatastoreUndo
+		[ 'name' => 'gjsBuilderApi', 'handler' => 'gjs-builder-api', 'isComponent' => false ],
 		/*
 		* gjsDynamicDataSelector, this plugin depends on:
 		- 'openDatastore' event, defined on gjsExtendComponents, to know when to attach the selector
@@ -192,6 +204,7 @@ class Ultimate_Builder {
 	private function get_builder_globals() {
 		$user_id = get_current_user_id();
 		$post_id = get_the_ID();
+		$current_post_id = $post_id;
 		$posttype = get_post_type();
 		$is_single_template_cpt = ( $posttype === 'single_template');
 		$is_page_for_posts = get_option('page_for_posts') == $post_id;
@@ -226,6 +239,7 @@ class Ultimate_Builder {
 			'theme_version' => Theme_Version::getInstance()->get_current_version(),
 			'import_nonce' => wp_create_nonce( 'ultimate_builder_import' ),
 			'woocommerce_is_active' => WOOCOMMERCE_IS_ACTIVE,
+			'extension_api_version' => self::EXTENSION_API_VERSION,
 		);
 
 		// archive templates data
@@ -274,7 +288,13 @@ class Ultimate_Builder {
 			}
 		}
 
-		return $builder_globals;
+		/**
+		 * Filters the data exposed to the builder as the BUILDER_GLOBALS JavaScript object.
+		 *
+		 * @param array $builder_globals The globals.
+		 * @param int   $post_id         The ID of the post being edited.
+		 */
+		return apply_filters( 'ultimate_builder.globals', $builder_globals, $current_post_id );
 	}
 
 	public function prepare_admin_for_builder() {
@@ -305,6 +325,16 @@ class Ultimate_Builder {
 		}
 	}
 
+	/**
+	 * Registers the scripts and styles of the external GJS plugins.
+	 *
+	 * Besides 'name', 'handler', 'isExternal', 'url' and 'hasCss', each plugin entry accepts:
+	 * - 'version'   (string) Asset version. Defaults to the builder version.
+	 * - 'deps'      (array)  Extra script dependencies, added to 'uf-field-ultimate-builder'.
+	 * - 'in_footer' (bool)   Print the script in the footer. The plugin must still be defined
+	 *                        before the builder starts, so leave it off unless you know it is safe.
+	 * - 'css_url'   (string) Stylesheet URL used when 'hasCss' is true.
+	 */
 	private function register_gjs_plugins(){
 		$assets = LIBS_PATH . '/ultimate-builder/assets/';
 		$v = $this->version;
@@ -321,12 +351,22 @@ class Ultimate_Builder {
 					}
 				}
 
+				$plugin_version = ( isset( $plugin['version'] ) && '' !== $plugin['version'] ) ? $plugin['version'] : $v;
+				$plugin_deps = array_values( array_unique( array_merge(
+					array( 'uf-field-ultimate-builder' ),
+					isset( $plugin['deps'] ) ? (array) $plugin['deps'] : array()
+				) ) );
+
 				if( isset( $plugin['hasCss'] ) && $plugin['hasCss'] === true ) {
-					$css_url = BUILDER_DEV_MODE ? 'http://builder.lo/' . $plugin['handler'] . '/dist/style.css' : ASSETS_PATH . '/js/gjs-plugins/' . $plugin['handler'] . '.css';
-					wp_register_style( $plugin['handler'] . '-style', $css_url, array(), $v );
+					if( isset( $plugin['css_url'] ) && !empty( $plugin['css_url'] ) ){
+						$css_url = $plugin['css_url'];
+					} else {
+						$css_url = BUILDER_DEV_MODE ? 'http://builder.lo/' . $plugin['handler'] . '/dist/style.css' : ASSETS_PATH . '/js/gjs-plugins/' . $plugin['handler'] . '.css';
+					}
+					wp_register_style( $plugin['handler'] . '-style', $css_url, array(), $plugin_version );
 				}
 				
-				wp_register_script( $plugin['handler'], $script_url, array('uf-field-ultimate-builder'), $v );
+				wp_register_script( $plugin['handler'], $script_url, $plugin_deps, $plugin_version, !empty( $plugin['in_footer'] ) );
 			}
 		}
 	}
