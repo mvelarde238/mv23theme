@@ -316,6 +316,15 @@ class Core{
      * 
      */
     public function ajax_get_component_view(){
+        $nonce = isset( $_REQUEST['nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ) : '';
+        if ( ! wp_verify_nonce( $nonce, 'ultimate_builder_preview' ) ) {
+            wp_send_json_error( 'nonce_invalid', 403 );
+        }
+
+        if ( ! current_user_can( 'edit_posts' ) ) {
+            wp_send_json_error( 'no_permissions', 403 );
+        }
+
         // Set the global post context so components resolve it as they do on the frontend
         $context_post_id = isset( $_REQUEST['post_id'] ) ? absint( $_REQUEST['post_id'] ) : 0;
         if ( $context_post_id && current_user_can( 'edit_post', $context_post_id ) ) {
@@ -324,18 +333,29 @@ class Core{
             if ( $post ) setup_postdata( $post );
         }
 
+        // Only allow-listed filters can be overridden, with sanitized values
         if ( isset( $_REQUEST['apply_filters'] ) && isset($_REQUEST['filters_to_apply'] ) ) {
             if ( is_array( $_REQUEST['filters_to_apply'] ) ) {
+                $allowed_filters = apply_filters( 'mv23_builder_allowed_preview_filters', array( 'pre_option_theme_header_post' ) );
                 foreach ( $_REQUEST['filters_to_apply'] as $filter ) {
-                    add_filter( $filter['name'], function() use ( $filter ) {
-                        return $filter['value'];
+                    if ( ! is_array( $filter ) || ! isset( $filter['name'], $filter['value'] ) ) continue;
+                    if ( ! is_string( $filter['name'] ) || ! is_scalar( $filter['value'] ) ) continue;
+
+                    $filter_name = sanitize_text_field( wp_unslash( $filter['name'] ) );
+                    if ( ! in_array( $filter_name, $allowed_filters, true ) ) continue;
+
+                    $filter_value = sanitize_text_field( wp_unslash( (string) $filter['value'] ) );
+                    add_filter( $filter_name, function() use ( $filter_value ) {
+                        return $filter_value;
                     } );
                 }
             }
         }
 
-        if( isset( $_REQUEST['type'] ) ) {
-            $component_view = Template_Engine::getInstance()->handle( $_REQUEST );
+        if( isset( $_REQUEST['type'] ) && is_string( $_REQUEST['type'] ) ) {
+            $request_data = $_REQUEST;
+            unset( $request_data['nonce'] );
+            $component_view = Template_Engine::getInstance()->handle( $request_data );
             $result = $component_view ? $component_view : '';
             wp_send_json_success($result);
         } else {

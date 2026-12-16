@@ -2,6 +2,10 @@
 CHANGELOG
 **************************************************************************************************
 
+4.3.14 26-12-16
+- Security: get_component_view AJAX endpoint now requires a valid nonce and the edit_posts capability
+- Security: filters_to_apply restricted to an allow-list (filter mv23_builder_allowed_preview_filters) with sanitized values
+
 4.3.13 26-11-28
 - Added preserve_value_when_hidden() for complex fields with device switcher
 
