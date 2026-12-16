@@ -222,6 +222,7 @@ window.saveTemplateSystem = function (editor, options) {
 
                 const payload = {
                     action: 'templates_library_save_item',
+                    nonce: BUILDER_GLOBALS.nonce,
                     title,
                     template_data: templateData,
                 };

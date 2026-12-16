@@ -56,15 +56,38 @@ class Templates_Library {
 			));
 	}
 
+	/**
+	 * Validates the builder nonce and the user capability before running a library action.
+	 * Responds with an error and stops the request when the check fails.
+	 */
+	private function authorize( $capability = 'edit_posts', $object_id = null ) {
+	    $nonce = isset( $_REQUEST['nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ) : '';
+	    $nonce_ok = (bool) wp_verify_nonce( $nonce, 'ultimate_builder_preview' );
+	    $can = $object_id ? current_user_can( $capability, $object_id ) : current_user_can( $capability );
+
+	    if ( ! $nonce_ok || ! $can ) {
+	        wp_send_json( array(
+	            'status'  => 'error',
+	            'message' => __( 'You are not allowed to perform this action.', 'mv23theme' ),
+	        ), 403 );
+	    }
+	}
+
+	private function is_library_item( $post_id ) {
+	    return $post_id > 0 && get_post_type( $post_id ) === 'templates_library';
+	}
+
 	public function save_item() {
 
-	    // if ( !wp_verify_nonce( $_REQUEST['nonce'], "global-nonce")) {
-	    //     exit("No naughty business please.");
-	    // }
+	    $this->authorize( 'edit_posts' );
 
-	    $title = $_REQUEST['title'];
-	    $category = $_REQUEST['category'];
-	    $template_data = $_REQUEST['template_data'];
+	    $title = isset( $_REQUEST['title'] ) ? $_REQUEST['title'] : '';
+	    $category = isset( $_REQUEST['category'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['category'] ) ) : '';
+	    $template_data = isset( $_REQUEST['template_data'] ) ? $_REQUEST['template_data'] : '';
+
+	    if ( ! is_string( $title ) || ! is_string( $template_data ) ) {
+	        $title = $template_data = '';
+	    }
 
 	    if ( !empty($title) && !empty($template_data) ) {
 
@@ -87,15 +110,20 @@ class Templates_Library {
 				}
 
 				// Save the screenshot as the post's featured image if provided
-				if ( !empty($_REQUEST['thumbnail']) ) {
+				if ( !empty($_REQUEST['thumbnail']) && is_string( $_REQUEST['thumbnail'] ) ) {
 					$data_url = $_REQUEST['thumbnail'];
-					if ( preg_match( '/^data:(image\/[a-z]+);base64,/i', $data_url, $type ) ) {
-						$image_data = base64_decode( substr( $data_url, strpos( $data_url, ',' ) + 1 ) );
+					$allowed_thumb_types = array( 'image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp' );
+					if ( preg_match( '/^data:(image\/[a-z]+);base64,/i', $data_url, $type ) && isset( $allowed_thumb_types[ strtolower( $type[1] ) ] ) ) {
+						$image_data = base64_decode( substr( $data_url, strpos( $data_url, ',' ) + 1 ), true );
 						$mime_type  = strtolower( $type[1] );
-						$extension  = explode( '/', $mime_type )[1];
+						$extension  = $allowed_thumb_types[ $mime_type ];
 						$filename   = 'template-thumb-' . $post_id . '.' . $extension;
 
-						$upload = wp_upload_bits( $filename, null, $image_data );
+						// The decoded content must really be an image of the declared type
+						$image_info = $image_data ? @getimagesizefromstring( $image_data ) : false;
+						$upload = ( $image_info && $image_info['mime'] === $mime_type )
+							? wp_upload_bits( $filename, null, $image_data )
+							: array( 'error' => 'invalid_image' );
 
 						if ( empty( $upload['error'] ) ) {
 							$attachment = array(
@@ -136,9 +164,7 @@ class Templates_Library {
 
 	public function load_gallery() {
 
-	    // if ( !wp_verify_nonce( $_REQUEST['nonce'], "global-nonce")) {
-	    //     exit("No naughty business please.");
-	    // }
+	    $this->authorize( 'edit_posts' );
 
 	    $args_query = array( 
 	        'post_type' => 'templates_library', 
@@ -150,7 +176,7 @@ class Templates_Library {
 				array(
 					'taxonomy' => 'templates_library_tax',
 					'field'    => 'slug',
-					'terms' => $_REQUEST['categories']
+					'terms' => array_map( 'sanitize_text_field', wp_unslash( $_REQUEST['categories'] ) )
 				)
 			);
 		}
@@ -185,14 +211,21 @@ class Templates_Library {
 
 	public function library_item_action() {
 
-	    // if ( !wp_verify_nonce( $_REQUEST['nonce'], "global-nonce")) {
-	    //     exit("No naughty business please.");
-	    // }
-
 	    $post_id = isset($_REQUEST['post_id']) ? intval($_REQUEST['post_id']) : 0;
-	    $item_action = isset($_REQUEST['item_action']) ? sanitize_text_field($_REQUEST['item_action']) : '';
+	    $item_action = isset($_REQUEST['item_action']) ? sanitize_text_field(wp_unslash($_REQUEST['item_action'])) : '';
 
-	    if ( $post_id > 0 && !empty($item_action) ) {
+	    // Only library items can be targeted, never arbitrary posts
+	    if ( ! $this->is_library_item( $post_id ) ) {
+	        wp_send_json( array(
+	            'status'  => 'error',
+	            'message' => __('Incorrect parameters were sent', 'mv23theme'),
+	        ), 400 );
+	    }
+
+	    $capability = ( $item_action === 'delete' ) ? 'delete_post' : ( ( $item_action === 'insert' ) ? 'read_post' : 'edit_post' );
+	    $this->authorize( $capability, $post_id );
+
+	    if ( !empty($item_action) ) {
 	        if ($item_action == 'insert') {
 	            $template_data = get_post_meta( $post_id, 'template_data', true );
 			
@@ -207,7 +240,8 @@ class Templates_Library {
 	        } else if($item_action == 'delete') {
 	            $thumb_id = get_post_thumbnail_id($post_id);
 	            if(wp_delete_post($post_id)){
-	                if ($thumb_id) {
+	                // Only remove the image if it was generated for this item
+	                if ($thumb_id && (int) wp_get_post_parent_id($thumb_id) === $post_id) {
 	                    wp_delete_attachment($thumb_id, true);
 	                }
 	                $result['status'] = "success";
@@ -217,9 +251,9 @@ class Templates_Library {
 	            }
 
 	        } else if($item_action == 'add-thumbnail') {
-	            $thumb_id = $_REQUEST['thumb_id'];
+	            $thumb_id = isset($_REQUEST['thumb_id']) ? absint($_REQUEST['thumb_id']) : 0;
 
-	            if ($thumb_id && update_post_meta( $post_id, '_thumbnail_id', $thumb_id )) {
+	            if ($thumb_id && wp_attachment_is_image($thumb_id) && current_user_can('edit_post', $thumb_id) && update_post_meta( $post_id, '_thumbnail_id', $thumb_id )) {
 	                $result['status'] = "success";
 	            } else {
 	                $result['status'] = "error";
