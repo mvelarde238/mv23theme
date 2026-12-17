@@ -11,6 +11,7 @@ CHANGELOG
 - Security (AJAX audits): 
   - Theme Options import now requires manage_options and only writes the theme option keys (previously any WordPress option)
   - Header/Footer "activate" admin actions require nonce, manage_options and the right post type
+  - Admin actions (?action=...) requested by visitors or subscribers now return 403 instead of a redirect to login/home
   - load_posts only lists post statuses the user can manage (drafts/private no longer exposed) and sanitizes the postcard template slug
   - Migrator AJAX handlers require manage_options; Ultimate Fields AJAX actions require edit_posts
   - Subscribe-to-continue cookie is now signed (HMAC); secure download requires an active subscription and only serves files linked to a post

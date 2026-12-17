@@ -238,6 +238,9 @@ class Theme extends Theme_Header_Data {
         // Redirect back to homepage and not allow access to  admin for Subscribers.
         $this->loader->add_action( 'admin_init', $hardening_wp, 'redirect_admin' );
 
+        // Return 403 (instead of the login redirect) for admin actions requested by visitors.
+        $this->loader->add_action( 'init', $hardening_wp, 'block_anonymous_admin_actions' );
+
         // Disable admin bar on the frontend of your website for subscribers.
         $this->loader->add_action( 'after_setup_theme', $hardening_wp, 'disable_admin_bar' );
         
