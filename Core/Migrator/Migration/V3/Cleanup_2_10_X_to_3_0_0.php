@@ -147,6 +147,8 @@ class Cleanup_2_10_X_to_3_0_0 extends Migrate_Components_Settings {
      * After cleanup, delete global options
      */
     public function ajax_after_data_migration() {
+        check_ajax_referer('process_page_data_nonce', 'nonce');
+
         if( $this->do_the_update ){
             // Delete old global options (colors, single_pages_settings)
             $old_options = array(

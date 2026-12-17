@@ -115,6 +115,15 @@ class Core{
         add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_migrator_scripts') );
         add_action( 'admin_post_mv23_mark_migrations_complete', array( $this, 'handle_mark_migrations_complete') );
         add_action( 'wp_dashboard_setup', array( $this, 'add_dashboard_widget') );
+
+        // All migration AJAX handlers verify this nonce; also require the capability for them
+        add_action( 'check_ajax_referer', array( $this, 'require_capability_for_migration_ajax' ), 10, 2 );
+    }
+
+    public function require_capability_for_migration_ajax( $action, $result ){
+        if ( 'process_page_data_nonce' === $action && ! current_user_can( 'manage_options' ) ) {
+            wp_send_json_error( 'no_permissions', 403 );
+        }
     }
 
     public function add_admin_page(){

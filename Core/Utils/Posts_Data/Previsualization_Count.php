@@ -57,7 +57,7 @@ class Previsualization_Count{
     }
 
     public static function ajax_previsualization_count() {
-        if (!wp_verify_nonce( $_POST['nonce'], "global-nonce")) {
+        if (empty($_POST['nonce']) || !wp_verify_nonce( $_POST['nonce'], "global-nonce")) {
             wp_send_json_error("No naughty business please.");
         }
     

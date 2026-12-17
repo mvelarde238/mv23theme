@@ -10,10 +10,6 @@ class Ajax_Load_Posts{
 
     public function load_posts() {
 
-        // if ( !wp_verify_nonce( $_REQUEST['nonce'], "global-nonce")) {
-        //     exit("No naughty business please.");
-        // }
-
         $texts = array(
             array("es" => "No hubieron resultados", "en" => "No matches were found"),
             array("es" => "No se enviaron parámetros", "en" => "No parameters were sent")
@@ -24,13 +20,17 @@ class Ajax_Load_Posts{
         $lang = sanitize_key($_REQUEST["lang"] ?? 'es');
         $taxonomies = $_REQUEST["taxonomies"] ?? array();
 
-        $listing_args = json_decode(stripslashes($_REQUEST['listing_args']), true);
-        $postcard_template = $listing_args["post_template"];
-        $listing_template = $listing_args["listing_template"];
-        $on_click_post = $listing_args["on_click_post"];
-        $on_click_scroll_to = $listing_args["on_click_scroll_to"];
+        $listing_args = json_decode(stripslashes($_REQUEST['listing_args'] ?? ''), true);
+        if ( ! is_array( $listing_args ) ) {
+            $listing_args = array();
+        }
+        // Template slug is used to build a file path, keep only safe characters
+        $postcard_template = preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) ( $listing_args["post_template"] ?? '' ) );
+        $listing_template = $listing_args["listing_template"] ?? '';
+        $on_click_post = $listing_args["on_click_post"] ?? '';
+        $on_click_scroll_to = $listing_args["on_click_scroll_to"] ?? '';
         $wookey = $listing_args["wookey"] ?? '';
-        $pagination_type = $listing_args["pagination_type"];
+        $pagination_type = $listing_args["pagination_type"] ?? '';
         $posttype = $listing_args["posttype"] ?? '';
 
         $query_args = $listing_args['query_args'] ?? null;
@@ -48,6 +48,8 @@ class Ajax_Load_Posts{
 
             $query_args['paged'] = $paged;
 
+            // The query comes from the client: never expose non-public statuses (draft, pending, private...) to users who can't manage them
+            $query_args['post_status'] = $this->get_allowed_post_statuses( $query_args['post_status'] ?? 'publish' );
             // Override tax_query if the listing-filter component sends taxonomy filters
             if ( is_array($taxonomies) && !empty($taxonomies) ) {
                 $tax_query = array( 'relation' => 'AND' );
@@ -240,13 +242,42 @@ class Ajax_Load_Posts{
         if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
             echo json_encode($result);
         } else {
-            header("Location: ".$_SERVER["HTTP_REFERER"]);
+            wp_safe_redirect( wp_get_referer() ?: home_url('/') );
         }
         wp_die();
     }
 
     public function hide_permalink( $permalink, $post ) {
         return '#';
+    }
+
+    /**
+     * Keeps only the post statuses the current user is allowed to list.
+     * Public statuses are always allowed; the rest require editing capabilities.
+     */
+    private function get_allowed_post_statuses( $requested ) {
+        $requested = is_array( $requested ) ? $requested : array( $requested );
+        $allowed = array();
+
+        foreach ( $requested as $status ) {
+            if ( ! is_string( $status ) ) continue;
+            $status = sanitize_key( $status );
+
+            if ( $status === 'any' ) {
+                $status_obj = true;
+                $is_public = current_user_can( 'edit_others_posts' );
+            } else {
+                $status_obj = get_post_status_object( $status );
+                $is_public = $status_obj && $status_obj->public;
+            }
+
+            if ( ! $status_obj ) continue;
+            if ( $is_public || current_user_can( $status === 'private' ? 'read_private_posts' : 'edit_others_posts' ) ) {
+                $allowed[] = $status;
+            }
+        }
+
+        return empty( $allowed ) ? array( 'publish' ) : array_values( array_unique( $allowed ) );
     }
 
     /**

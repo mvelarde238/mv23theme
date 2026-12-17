@@ -54,6 +54,25 @@ class Subscribe_To_Download extends Subscribe_To_Continue {
                 wp_die('No autorizado');
             }
 
+            // The nonce is public for visitors, so the subscription must be verified too
+            if ( ! self::can_user_continue() ) {
+                wp_die('No autorizado', '', array( 'response' => 403 ));
+            }
+
+            // Only files that are attached to a post as its downloadable "file" can be served
+            $is_downloadable = get_post_type( $file_ID ) === 'attachment' && ! empty( get_posts( array(
+                'post_type'      => get_post_types(),
+                'post_status'    => 'publish',
+                'meta_key'       => 'file',
+                'meta_value'     => $file_ID,
+                'fields'         => 'ids',
+                'posts_per_page' => 1,
+                'no_found_rows'  => true,
+            ) ) );
+            if ( ! $is_downloadable ) {
+                wp_die('Archivo no encontrado', '', array( 'response' => 404 ));
+            }
+
             $file_path = get_attached_file($file_ID);
             if (!$file_path || !file_exists($file_path)) {
                 wp_die('Archivo no encontrado');

@@ -179,6 +179,7 @@ class Sidebar_Manager {
 	public function ajax() {
 		if(
 			! is_user_logged_in()
+			|| ! current_user_can( 'edit_posts' )
 			|| ! isset( $_POST[ 'field' ] )
 			|| ! ( $name = $_POST[ 'field' ] )
 			|| ! isset( $_POST[ 'nonce' ] )

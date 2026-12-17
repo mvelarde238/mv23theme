@@ -63,14 +63,19 @@ class Manager {
         );
     }
 
+    private const OPTIONS_LIST = array('theme_colors','fonts','typography_settings','headings_settings','links_settings','containers_settings');
+
     // Export options using AJAX
     public function export_options_via_ajax() {
         check_ajax_referer('theme_options_manager_nonce', 'nonce');
 
-        $options = array();
-        $options_list = array('theme_colors','fonts','typography_settings','headings_settings','links_settings','containers_settings');
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_send_json_error( 'no_permissions', 403 );
+        }
 
-        foreach ($options_list as $opttion_name) {
+        $options = array();
+
+        foreach (self::OPTIONS_LIST as $opttion_name) {
             $options[$opttion_name] = get_option($opttion_name);
         }
 
@@ -81,12 +86,19 @@ class Manager {
     public function import_options_via_ajax() {
         check_ajax_referer('theme_options_manager_nonce', 'nonce');
 
-        if (isset($_POST['options'])) {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_send_json_error( 'no_permissions', 403 );
+        }
+
+        if (isset($_POST['options']) && is_string($_POST['options'])) {
             $options = json_decode(stripslashes($_POST['options']), true);
 
             if (is_array($options)) {
+                // Only theme options can be written; never arbitrary WordPress options
                 foreach ($options as $key => $value) {
-                    update_option($key, $value);
+                    if ( in_array( $key, self::OPTIONS_LIST, true ) ) {
+                        update_option($key, $value);
+                    }
                 }
                 wp_send_json_success('Options imported successfully.');
             }

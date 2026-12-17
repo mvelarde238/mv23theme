@@ -57,7 +57,7 @@ class Posts_Likes{
     }
 
     public static function ajax_post_like() {
-        if (!wp_verify_nonce( $_POST['nonce'], "global-nonce")) {
+        if (empty($_POST['nonce']) || !wp_verify_nonce( $_POST['nonce'], "global-nonce")) {
             wp_send_json_error("No naughty business please.");
         }
     

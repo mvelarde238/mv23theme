@@ -81,12 +81,15 @@ class Footer {
         if( $theme_footer_post == 'post_'.$post->ID ){
             echo '<span class="dashicons dashicons-yes-alt" style="color:green"></span>';
         } else {
-            $url = add_query_arg(
-                [
-                  'post' => $post->ID,
-                  'action' => 'save_as_theme_footer_post',
-                ],
-                admin_url( 'post.php' )
+            $url = wp_nonce_url(
+                add_query_arg(
+                    [
+                      'post' => $post->ID,
+                      'action' => 'save_as_theme_footer_post',
+                    ],
+                    admin_url( 'post.php' )
+                ),
+                'save_as_theme_footer_post_' . $post->ID
             );
             echo '<a href="'.esc_url($url).'"><span class="dashicons dashicons-marker" style="color:silver"></span></a>';
         }
@@ -96,9 +99,15 @@ class Footer {
      * Action to update active theme footer
      */
     public function save_as_theme_footer() {
-        $post_id = $_REQUEST['post'];
+        $post_id = isset( $_REQUEST['post'] ) ? absint( $_REQUEST['post'] ) : 0;
+        check_admin_referer( 'save_as_theme_footer_post_' . $post_id );
+
+        if ( ! current_user_can( 'manage_options' ) || get_post_type( $post_id ) !== 'footer' ) {
+            wp_die( esc_html__( 'You are not allowed to do this.', 'mv23theme' ), '', array( 'response' => 403 ) );
+        }
+
         update_option('theme_footer_post', 'post_'.$post_id);
-        wp_redirect( $_SERVER['HTTP_REFERER'] );
+        wp_safe_redirect( wp_get_referer() ?: admin_url( 'edit.php?post_type=footer' ) );
         exit();
     }
 
@@ -116,17 +125,20 @@ class Footer {
             return $actions;
     	}
 
-    	$url = add_query_arg(
-    		[
-    		  'post' => $post->ID,
-    		  'action' => 'save_as_theme_footer_post',
-    		],
-    		admin_url( 'post.php' )
+    	$url = wp_nonce_url(
+    		add_query_arg(
+    			[
+    			  'post' => $post->ID,
+    			  'action' => 'save_as_theme_footer_post',
+    			],
+    			admin_url( 'post.php' )
+    		),
+    		'save_as_theme_footer_post_' . $post->ID
     	);
 
     	$actions['save_as_theme_footer_post'] = sprintf(
     		'<a href="%1$s">%2$s</a>',
-    		$url,
+    		esc_url( $url ),
     		__('Activate Theme Footer','mv23theme')
     	);
 

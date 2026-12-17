@@ -8,6 +8,12 @@ CHANGELOG
 - Security: Templates Library AJAX actions (save, gallery, item actions) now require nonce and capability; 
   item actions only affect templates_library posts; thumbnail upload restricted to validated png/jpg/webp images; 
   add-thumbnail validates the attachment
+- Security (AJAX audits): 
+  - Theme Options import now requires manage_options and only writes the theme option keys (previously any WordPress option)
+  - Header/Footer "activate" admin actions require nonce, manage_options and the right post type
+  - load_posts only lists post statuses the user can manage (drafts/private no longer exposed) and sanitizes the postcard template slug
+  - Migrator AJAX handlers require manage_options; Ultimate Fields AJAX actions require edit_posts
+  - Subscribe-to-continue cookie is now signed (HMAC); secure download requires an active subscription and only serves files linked to a post
 
 4.3.13 26-11-28
 - Added preserve_value_when_hidden() for complex fields with device switcher
