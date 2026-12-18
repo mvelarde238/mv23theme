@@ -77,6 +77,9 @@ class Page{
 	}
 
 	public function add_page_content_to_rest_api($data, $post, $context){
+		if ( !empty($post->post_password) && post_password_required( $post ) ) {
+			return $data;
+		}
 		$page = new Page();
 		$page_content = $page->the_content( $post->ID );
 	    if (!empty($page_content)) {
@@ -313,7 +316,15 @@ class Page{
 		return $css;
 	}
 
-	public function the_content( $id = null ){
+	/**
+	 * @param int|string|null $id Post ID (defaults to the current page).
+	 * @param string[]|null $allowed_post_types When set, an explicit $id must belong to one of these post types.
+	 */
+	public function the_content( $id = null, $allowed_post_types = null ){
+	    if ( $id && is_array($allowed_post_types) ) {
+	        if ( !is_numeric($id) || !in_array( get_post_type( (int) $id ), $allowed_post_types, true ) ) return '';
+	        $id = (int) $id;
+	    }
 	    $page_ID = ($id) ? $id : self::get_id();
 
 	    $page_content_datastore = ($page_ID != null) ? get_post_meta($page_ID, 'page_content_datastore', true) : null;

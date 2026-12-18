@@ -284,7 +284,7 @@ class Archive_Template {
         $archive_template_id = self::$instance->get_archive_template_id();
         if( $archive_template_id ){
             $page = new Page();
-		    $page_content = $page->the_content( $archive_template_id );
+		    $page_content = $page->the_content( $archive_template_id, array( 'archive_template' ) );
 	        if (!empty($page_content)) {
                 echo $page_content;
             }
