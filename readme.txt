@@ -12,6 +12,7 @@ CHANGELOG
   - Theme Options import now requires manage_options and only writes the theme option keys (previously any WordPress option)
   - Header/Footer "activate" admin actions require nonce, manage_options and the right post type
   - Admin actions (?action=...) requested by visitors or subscribers now return 403 instead of a redirect to login/home
+  - Reusable Section component only renders published reusable_section posts
   - Map component: info window content sanitized with wp_kses_post and marker data attributes escaped/cast (XSS)
   - Builder components hardening (XSS): html_tag whitelist, invalid/on* attribute names dropped and href/src escaped with esc_url in the attribute generator; Actions links escaped; escaped output in Button, Heading, Icon_Box, Accordion_Button, Icon_and_Text, Carousel, Gallery, Listing, Video, Social_Share, Post_Title, Woo_Breadcrumbs and listing filters; compiled <style> output stripped of tags (page, header, footer, offcanvas)
   - load_posts only lists post statuses the user can manage (drafts/private no longer exposed) and sanitizes the postcard template slug
