@@ -76,7 +76,7 @@ class Header extends Component {
 
 						ob_start();
         				echo Template_Engine::component_wrapper('start', $header_args);	
-						if ( !empty($compiled_css) ) echo '<style>' . $compiled_css . '</style>';
+						if ( !empty($compiled_css) ) echo '<style>' . wp_strip_all_tags( $compiled_css ) . '</style>';
 						echo '<div class="header-content container">';
 						foreach ($components_to_render as $component) :
 							// $component['__post_id'] = $page_ID;

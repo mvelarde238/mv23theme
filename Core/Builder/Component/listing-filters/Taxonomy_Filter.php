@@ -120,7 +120,7 @@ class Taxonomy_Filter extends Component {
 		ob_start();
         echo Template_Engine::component_wrapper('start', $args);
 		if( empty( $args['hide_label'] ) ) {
-        	echo '<span class="field-desc">'.$label.'</span>';
+        	echo '<span class="field-desc">'.esc_html($label).'</span>';
 		}
         if( $display_type == 'radio' || $display_type == 'checkboxes' ) {
             $input_type = ($display_type == 'radio') ? 'radio' : 'checkbox';
@@ -135,7 +135,7 @@ class Taxonomy_Filter extends Component {
                     ? in_array( (int) $term->term_id, is_array( $selected_term ) ? $selected_term : array(), true )
                     : (string) $selected_term === (string) $term->term_id;
                 $reset_checked = (string) $default_term === (string) $term->term_id;
-                echo '<label class="tag-label"><input type="'.$input_type.'" name="'.$input_name.'" value="'.$term->term_id.'" '.checked( $is_checked, true, false ).Listing_Filter::get_reset_field_attributes( $term->term_id, $reset_checked ).'> <span>'.$term->name.'</span></label>';
+                echo '<label class="tag-label"><input type="'.$input_type.'" name="'.$input_name.'" value="'.esc_attr($term->term_id).'" '.checked( $is_checked, true, false ).Listing_Filter::get_reset_field_attributes( $term->term_id, $reset_checked ).'> <span>'.esc_html($term->name).'</span></label>';
             }
             echo '</div>';
         } else {
@@ -143,7 +143,7 @@ class Taxonomy_Filter extends Component {
             $selected_select_term = is_array( $selected_term ) ? '' : $selected_term;
             echo '<option value="" '.selected( $selected_select_term, '', false ).'>'.esc_html( $all_text ).'</option>';
             foreach( $terms as $term ) {
-                echo '<option value="'.$term->term_id.'" '.selected( $selected_select_term, $term->term_id, false ).'>'.$term->name.'</option>';
+                echo '<option value="'.esc_attr($term->term_id).'" '.selected( $selected_select_term, $term->term_id, false ).'>'.esc_html($term->name).'</option>';
             }
             echo '</select>';
         }

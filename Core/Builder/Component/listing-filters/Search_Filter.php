@@ -51,7 +51,7 @@ class Search_Filter extends Component {
 		ob_start();
         echo Template_Engine::component_wrapper('start', $args);
 		if( empty( $args['hide_label'] ) ) {
-        	echo '<span class="field-desc">'.$label.'</span>';
+        	echo '<span class="field-desc">'.esc_html($label).'</span>';
 		}
         echo '<input type="text" name="search" class="listing-filter__search-input" value="'.esc_attr( $request_search ).'"'.Listing_Filter::get_reset_field_attributes( '' ).'>';
         echo Template_Engine::component_wrapper('end', $args);

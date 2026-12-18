@@ -67,10 +67,10 @@ class Icon_Box extends Component {
         $icon_source = $args['source'];
         if ($icon_source == 'icon') {
             $icon_prefix = (str_starts_with($args['icon'],'fa')) ? 'fa' : 'bi';
-        	$element = '<i class="icon-box__icon '.$icon_prefix.' '.$args['icon'].'"></i>';
+        	$element = '<i class="'.esc_attr('icon-box__icon '.$icon_prefix.' '.$args['icon']).'"></i>';
         } else {
         	$image_url = wp_get_attachment_url($args['image']);
-        	$element = '<img class="icon-box__icon" src="'.$image_url .'" />';
+        	$element = '<img class="icon-box__icon" src="'.esc_url($image_url).'" />';
         }
 		
         $attributes = Template_Engine::generate_attributes( $args );

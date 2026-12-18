@@ -342,7 +342,7 @@ class Page{
 	    if ( !is_array($components_to_render) || empty($components_to_render) ) return '';
 
 	    ob_start();
-	    if ( !empty($compiled_css) ) echo '<style>' . $compiled_css . '</style>';
+	    if ( !empty($compiled_css) ) echo '<style>' . wp_strip_all_tags( $compiled_css ) . '</style>';
 
 	    foreach ( $components_to_render as $component ) {
 	        $component['__post_id'] = $post_id;

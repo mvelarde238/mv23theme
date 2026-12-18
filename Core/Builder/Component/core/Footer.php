@@ -72,14 +72,14 @@ class Footer extends Component {
 					$components_to_render = $page_content_comp['components'] ?? [];
 					
 					if (is_array($components_to_render) && !empty($components_to_render)) :
-						if ( !empty($compiled_css) ) echo '<style>' . $compiled_css . '</style>';
+						if ( !empty($compiled_css) ) echo '<style>' . wp_strip_all_tags( $compiled_css ) . '</style>';
 					
 						foreach ($components_to_render as $component) :
 							// $component['__post_id'] = $page_ID;
 							echo Template_Engine::getInstance()->handle( $component );
 						endforeach;
 
-						echo '<a class="subir-btn" href="#content" data-state="hidden"><i class="'.$go_top_icon.'"></i></a>';
+						echo '<a class="subir-btn" href="#content" data-state="hidden"><i class="'.esc_attr($go_top_icon).'"></i></a>';
 					endif;
                 }
         	endif;

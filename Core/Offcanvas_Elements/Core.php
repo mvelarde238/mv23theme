@@ -210,7 +210,7 @@ class Core{
 
             echo '<div '.$attributes.'>';
             if( !empty( $element_args['styles'] ) ) {
-                echo '<style>'.$element_args['styles'].'</style>';
+                echo '<style>'.wp_strip_all_tags( $element_args['styles'] ).'</style>';
             }
             echo '<div class="modal-content">';
             if($element_args['content']){

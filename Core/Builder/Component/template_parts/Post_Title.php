@@ -62,7 +62,7 @@ class Post_Title extends Component {
                 $categories_list = [];
                 foreach ($categories as $c) {
                     $cat = get_category($c);
-                    $categories_list[] = '<a href="' . esc_attr( get_tag_link( $cat->term_id ) ) . '">' . $cat->name . '</a>';
+                    $categories_list[] = '<a href="' . esc_url( get_tag_link( $cat->term_id ) ) . '">' . esc_html( $cat->name ) . '</a>';
                 }
                 $postdata[] = implode(', ', $categories_list);
             }
@@ -80,7 +80,7 @@ class Post_Title extends Component {
                 foreach ($tags as $tag) {
                     $background_color = get_term_meta($tag->term_id, 'background_color', true);
                     $style = ($background_color) ? ' style="background-color:' . $background_color . ';"' : ' ';
-                    echo '<span class="'.$tag->slug.'"><a href="' . esc_attr( get_tag_link( $tag->term_id ) ) . '">#' . __( $tag->name ) . '</a></span>';
+                    echo '<span class="'.esc_attr($tag->slug).'"><a href="' . esc_url( get_tag_link( $tag->term_id ) ) . '">#' . esc_html( __( $tag->name ) ) . '</a></span>';
                 }
                 echo '</div>';
             }

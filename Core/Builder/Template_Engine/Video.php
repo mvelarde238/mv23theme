@@ -39,15 +39,15 @@ Class Video{
                     $video_settings_classes = ( is_array($video_settings['classes']) ) ? implode(' ', $video_settings['classes']) : $video_settings['classes'];
                     // error_log($video_settings_classes);
 
-                    if( $video_settings['classes'] ) $video_data['code'] .= ' class="'.$video_settings_classes.'"';
+                    if( $video_settings['classes'] ) $video_data['code'] .= ' class="'.esc_attr($video_settings_classes).'"';
                     if( $video_settings['controls'] ) $video_data['code'] .= ' controls';
                     if( $video_settings['muted'] ) $video_data['code'] .= ' muted';
                     if( $video_settings['loop'] ) $video_data['code'] .= ' loop';
-                    if( $poster ) $video_data['code'] .= ' poster="'.$poster.'"';
+                    if( $poster ) $video_data['code'] .= ' poster="'.esc_url($poster).'"';
                     if( $video_settings['autoplay'] ) $video_data['code'] .= ' autoplay playsinline';
                     if( $video_settings['styles'] ) $video_styles = array_merge($video_styles, explode(';', $video_settings['styles']));
-                    if( count($video_styles) ) $video_data['code'] .= ' style="'.implode(';',$video_styles).'"';
-                    $video_data['code'] .= '><source src="'.$video_url.'">Your browser does not support the video tag.</video>';
+                    if( count($video_styles) ) $video_data['code'] .= ' style="'.esc_attr(implode(';',$video_styles)).'"';
+                    $video_data['code'] .= '><source src="'.esc_url($video_url).'">Your browser does not support the video tag.</video>';
                 }
             }
         }

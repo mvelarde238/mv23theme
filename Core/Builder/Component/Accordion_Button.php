@@ -53,8 +53,8 @@ class Accordion_Button extends Component {
 	public static function display( $args ){
         if( Template_Engine::is_restricted( $args ) ) return;
         
-        $title = (isset($args['title']) && $args['title']) ? '<span class="togglebox__title">'.$args['title'].'</span>' : '';
-        $subtitle = (isset($args['subtitle']) && $args['subtitle']) ? '<span class="togglebox__subtitle">'.$args['subtitle'].'</span>' : '';
+        $title = (isset($args['title']) && $args['title']) ? '<span class="togglebox__title">'.wp_kses_post($args['title']).'</span>' : '';
+        $subtitle = (isset($args['subtitle']) && $args['subtitle']) ? '<span class="togglebox__subtitle">'.wp_kses_post($args['subtitle']).'</span>' : '';
 
         $icon_settings = $args['icon_settings'];
         $type = $icon_settings['type'] ?? '';
@@ -62,13 +62,13 @@ class Accordion_Button extends Component {
         switch ($type) {
             case 'image':
                 $image = (is_numeric($icon_settings['image'])) ? wp_get_attachment_url($icon_settings['image']) : $icon_settings['image'];
-                $icon_html = ($image) ? '<img class="togglebox__icon" src="'.$image .'" />' : '';
+                $icon_html = ($image) ? '<img class="togglebox__icon" src="'.esc_url($image).'" />' : '';
                 break;
             
             case 'icon':
                 $icon = $icon_settings['icon'];
                 $icon_prefix = (str_starts_with($icon,'fa')) ? 'fa' : 'bi';
-                $icon_html = ($icon) ? '<i class="togglebox__icon '.$icon_prefix.' '.$icon.'"></i>' : '';
+                $icon_html = ($icon) ? '<i class="'.esc_attr('togglebox__icon '.$icon_prefix.' '.$icon).'"></i>' : '';
                 break;
 
             default:

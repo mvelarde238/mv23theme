@@ -278,10 +278,10 @@ class Listing extends Component {
             if($listing_template == 'masonry') $post_listing_class .= ' has-masonry-columns';
 
             if( $postcard_cpt_template && $postcard_cpt_template['has_content']){
-                echo '<style class="postcard-cpt-styles">'.$postcard_cpt_template['styles'].'</style>';
+                echo '<style class="postcard-cpt-styles">'.wp_strip_all_tags($postcard_cpt_template['styles']).'</style>';
             }
             ?>
-            <div class="<?=$post_listing_class?>" style="<?=$css_vars?>">
+            <div class="<?php echo esc_attr($post_listing_class); ?>" style="<?php echo esc_attr($css_vars); ?>">
                 <?php if($listing_template == 'carousel'): 
                     echo '<div class="carousel">';
                     echo Carousel::slider_start( $args );

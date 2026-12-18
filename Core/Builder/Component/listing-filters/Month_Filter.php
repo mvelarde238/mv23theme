@@ -60,7 +60,7 @@ class Month_Filter extends Component {
 		ob_start();
         echo Template_Engine::component_wrapper('start', $args);
 		if( empty( $args['hide_label'] ) ) {
-        	echo '<span class="field-desc">'.$label.'</span>';
+        	echo '<span class="field-desc">'.esc_html($label).'</span>';
 		}
         echo '<select name="month" class="listing-filter__month-select"'.Listing_Filter::get_reset_field_attributes( '' ).'>';
         echo '<option value="" '.selected( $request_month, '', false ).'>'.esc_html( $all_text ).'</option>';

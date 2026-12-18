@@ -181,9 +181,11 @@ Class Actions{
 		if( !empty($code['attributes']) && isset($code['attributes']['href']) && $code['attributes']['href'] != '' ){			
 			$start = '<a';
 			foreach ($code['attributes'] as $attr => $value) {
-				if ($value !== null) {
-					$start .= ' '.$attr.'="'.$value.'"';
-				}
+				if ($value === null || ! preg_match( '/^[a-zA-Z_:][-a-zA-Z0-9_:.]*$/', (string) $attr ) || stripos( (string) $attr, 'on' ) === 0) continue;
+
+				// href goes through esc_url (blocks javascript: and similar); anything else is escaped as an attribute
+				$value = ( $attr === 'href' ) ? esc_url( $value ) : esc_attr( $value );
+				$start .= ' '.$attr.'="'.$value.'"';
 			}
 			$start .= '>';
 			$code['start'] = $start;
