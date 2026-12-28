@@ -2,6 +2,12 @@
 CHANGELOG
 **************************************************************************************************
 
+4.3.15 26-12-28
+- Security: rate limiting per IP/post for the public counter AJAX actions (post_like: 3/hour, download_count and
+  previsualization_count: 10/10 min). Over-limit requests return HTTP 429 ("Too many requests.").
+  Limits, window and IP are adjustable with the filters mv23_counter_rate_limit, mv23_counter_rate_limit_window
+  and mv23_counter_rate_limit_ip (use the latter behind a proxy/CDN, since only REMOTE_ADDR is trusted by default)
+
 4.3.14 26-12-16
 - Security: get_component_view AJAX endpoint now requires a valid nonce and the edit_posts capability
 - Security: filters_to_apply restricted to an allow-list (filter mv23_builder_allowed_preview_filters) with sanitized values

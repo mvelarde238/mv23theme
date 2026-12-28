@@ -2,7 +2,9 @@
 namespace Core\Utils\Posts_Data;
 
 class Posts_Likes{
-    private $version = '1.1.0';
+    use Rate_Limiter;
+
+    private $version = '1.2.0';
     private static $hooks_added = false;
     private static $registered_posttypes = array();
 
@@ -74,6 +76,11 @@ class Posts_Likes{
                 'post_id' => $post_id,
                 'post_type' => $post_type
             ));
+        }
+
+        // 3 likes per IP/post per hour
+        if (!self::rate_limit_allows('post_like', $post_id, 3, HOUR_IN_SECONDS)) {
+            self::send_rate_limit_error();
         }
 
         $cookie_name = 'post_liked_' . $post_id;
