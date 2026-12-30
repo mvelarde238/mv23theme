@@ -77,10 +77,10 @@ class Woo_Breadcrumbs extends Component {
             $delimiter_icon = $args['delimiter_icon'] ?? '';
 
             if( $delimiter_type === 'text' && $delimiter_text ) {
-                $delimiter = $delimiter_text;
+                $delimiter = esc_html( $delimiter_text );
             } else if( $delimiter_type === 'icon' && $delimiter_icon ) {
                 $iconPrefix = strpos($delimiter_icon, 'fa') === 0 ? 'fa' : 'bi';
-                $delimiter = '<i class="' . $iconPrefix . ' ' . $delimiter_icon . '"></i>';
+                $delimiter = '<i class="' . esc_attr( $iconPrefix . ' ' . $delimiter_icon ) . '"></i>';
             }
 
             ob_start();

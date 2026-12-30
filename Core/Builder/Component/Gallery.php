@@ -363,27 +363,27 @@ class Gallery extends Component {
         ob_start();
         if( $gallery_settings['display'] == 'slider' ){ 
             ?>
-            <div class="theme-gallery theme-gallery--slider carousel" style="<?=implode(';',$wrapper_styles)?>">
+            <div class="theme-gallery theme-gallery--slider carousel" style="<?php echo esc_attr(implode(';',$wrapper_styles)); ?>">
             <?php echo Carousel::slider_start( $args ); ?>
             <?php
         } else if ( $gallery_settings['display'] == 'masonry' ) {
-            echo '<div class="theme-gallery has-masonry-columns" style="'.implode(';', $wrapper_styles).'">';
+            echo '<div class="theme-gallery has-masonry-columns" style="'.esc_attr(implode(';', $wrapper_styles)).'">';
             echo '<div class="masonry-grid-sizer"></div>';
             echo '<div class="masonry-gutter-sizer"></div>';
 
         } else if ( $gallery_settings['display'] == 'marquee' ) {
             $wrapper_styles[] = '--fade-width: '.$gallery_settings['marquee_fade_width'];
-            echo '<div class="theme-gallery theme-gallery__marquee marquee" data-speed="'.$gallery_settings['marquee_speed'].'" data-direction="'.$gallery_settings['marquee_direction'].'" style="'.implode(';', $wrapper_styles).'">';
+            echo '<div class="theme-gallery theme-gallery__marquee marquee" data-speed="'.esc_attr($gallery_settings['marquee_speed']).'" data-direction="'.esc_attr($gallery_settings['marquee_direction']).'" style="'.esc_attr(implode(';', $wrapper_styles)).'">';
             echo '<div class="marquee-track">';
             
         } else if ( $gallery_settings['display'] == 'grid' ) {
-            echo '<div class="theme-gallery grid-stack theme-gallery--grid" style="'.implode(';', $wrapper_styles).'">';
+            echo '<div class="theme-gallery grid-stack theme-gallery--grid" style="'.esc_attr(implode(';', $wrapper_styles)).'">';
              
         } else if ( $gallery_settings['display'] == 'default' ) {
-            echo '<div class="theme-gallery has-columns theme-gallery--'.$gallery_settings['display'].'" style="'.implode(';', $wrapper_styles).'">';
+            echo '<div class="theme-gallery has-columns theme-gallery--'.esc_attr($gallery_settings['display']).'" style="'.esc_attr(implode(';', $wrapper_styles)).'">';
 
         } else {
-            echo '<div class="theme-gallery theme-gallery--'.$gallery_settings['display'].'" style="'.implode(';', $wrapper_styles).'">';
+            echo '<div class="theme-gallery theme-gallery--'.esc_attr($gallery_settings['display']).'" style="'.esc_attr(implode(';', $wrapper_styles)).'">';
         }
         return ob_get_clean();
     }

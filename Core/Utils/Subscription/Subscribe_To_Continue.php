@@ -31,9 +31,23 @@ namespace Core\Utils\Subscription;
         self::$cf7_shortcode = $cf7_shortcode;
     }
 
+    // The cookie is signed so a visitor cannot pass the gate by sending someone else's email
+    private static function sign_email( $email ){
+        return hash_hmac( 'sha256', strtolower( $email ), wp_salt( 'auth' ) );
+    }
+
+    private static function set_subscription_cookie( $email ){
+        setcookie( 'user_email', rawurlencode( $email ) . '|' . self::sign_email( $email ), time() + (86400 * 30), '/', '', is_ssl(), true );
+    }
+
     public static function can_user_continue() {
-        if ( isset($_COOKIE['user_email']) ) {
-            $email = urldecode($_COOKIE['user_email']);
+        if ( isset($_COOKIE['user_email']) && is_string($_COOKIE['user_email']) ) {
+            $parts = explode( '|', wp_unslash( $_COOKIE['user_email'] ) );
+            if ( count( $parts ) !== 2 ) return false;
+
+            $email = rawurldecode( $parts[0] );
+            if ( ! hash_equals( self::sign_email( $email ), $parts[1] ) ) return false;
+
             return email_exists($email);
         }
         return false;
@@ -41,7 +55,7 @@ namespace Core\Utils\Subscription;
 
     public function check_subscription_to_continue() {
         $data_id = isset($_POST['data_id']) ? intval($_POST['data_id']) : 0;
-        $data_action = isset($_POST['data_action']) ? $_POST['data_action'] : '';
+        $data_action = isset($_POST['data_action']) ? sanitize_key( wp_unslash( $_POST['data_action'] ) ) : '';
         $response = array( 
             'data_id' => $data_id,
             'data_action' => $data_action
@@ -50,6 +64,9 @@ namespace Core\Utils\Subscription;
         if (!self::can_user_continue()) {
             $response['success'] = false;
             $response['errorType'] = 'subjectCantContinue';
+        } elseif ( $data_id && get_post_status( $data_id ) !== 'publish' ) {
+            $response['success'] = false;
+            $response['errorType'] = 'fileNotFound';
         } else {
             $response['success'] = true;
             $response = apply_filters($data_action.'_filter_response', $response);
@@ -79,7 +96,7 @@ namespace Core\Utils\Subscription;
                 do_action('stc_after_insert_user', $user_id, $posted_data);
             }
 
-            setcookie("user_email", $email, time() + (86400 * 30), "/");
+            self::set_subscription_cookie( $email );
 
             $response = array( 
                 'success' => true,

@@ -33,7 +33,7 @@ window.gjsButton = function (editor) {
                     if (icon || text) {
                         if (text) {
                             const filtered_content = Handlebars.parse(text);
-                            el.textContent = filtered_content;
+                            el.innerHTML = filtered_content;
                         }
                         if (icon && icon_position === "left") {
                             const iconEl = document.createElement('i');

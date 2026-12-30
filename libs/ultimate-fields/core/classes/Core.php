@@ -605,6 +605,11 @@ class Core {
 
 		$action = strtolower( trim( $_REQUEST[ 'uf_action' ] ) );
 
+		# Field AJAX actions are meant for the editing screens, so visitors and low-privileged users can't use them
+		if( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+			return false;
+		}
+
 		/**
 		 * Allows external methods to perform AJAX before checking containers fields.
 		 *

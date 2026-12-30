@@ -2534,6 +2534,7 @@ class Migrate_2_10_X_to_3_0_0 extends Migrate_Components_Settings {
     }
 
     public function ajax_after_data_migration() {
+        check_ajax_referer('process_page_data_nonce', 'nonce');
         
         // Migrate single_pages_settings
         $single_pages_settings = get_option( 'single_pages_settings', array() );

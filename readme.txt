@@ -2,8 +2,32 @@
 CHANGELOG
 **************************************************************************************************
 
-4.3.14 26-12-07
+4.3.16 26-12-30
 - Builder Extension API (v1) introduced for extending builder functionalities through custom plugins
+
+4.3.15 26-12-28
+- Security: rate limiting per IP/post for the public counter AJAX actions (post_like: 3/hour, download_count and
+  previsualization_count: 10/10 min). Over-limit requests return HTTP 429 ("Too many requests.").
+  Limits, window and IP are adjustable with the filters mv23_counter_rate_limit, mv23_counter_rate_limit_window
+  and mv23_counter_rate_limit_ip (use the latter behind a proxy/CDN, since only REMOTE_ADDR is trusted by default)
+
+4.3.14 26-12-16
+- Security: get_component_view AJAX endpoint now requires a valid nonce and the edit_posts capability
+- Security: filters_to_apply restricted to an allow-list (filter mv23_builder_allowed_preview_filters) with sanitized values
+- Security: Templates Library AJAX actions (save, gallery, item actions) now require nonce and capability; 
+  item actions only affect templates_library posts; thumbnail upload restricted to validated png/jpg/webp images; 
+  add-thumbnail validates the attachment
+- Security (AJAX audits): 
+  - Theme Options import now requires manage_options and only writes the theme option keys (previously any WordPress option)
+  - Header/Footer "activate" admin actions require nonce, manage_options and the right post type
+  - Admin actions (?action=...) requested by visitors or subscribers now return 403 instead of a redirect to login/home
+  - Reusable Section component only renders published reusable_section posts
+  - Page::the_content() accepts an optional post type allow-list (used for megamenu, single/archive templates); REST no longer appends builder content to password-protected posts
+  - Map component: info window content sanitized with wp_kses_post and marker data attributes escaped/cast (XSS)
+  - Builder components hardening (XSS): html_tag whitelist, invalid/on* attribute names dropped and href/src escaped with esc_url in the attribute generator; Actions links escaped; escaped output in Button, Heading, Icon_Box, Accordion_Button, Icon_and_Text, Carousel, Gallery, Listing, Video, Social_Share, Post_Title, Woo_Breadcrumbs and listing filters; compiled <style> output stripped of tags (page, header, footer, offcanvas)
+  - load_posts only lists post statuses the user can manage (drafts/private no longer exposed) and sanitizes the postcard template slug
+  - Migrator AJAX handlers require manage_options; Ultimate Fields AJAX actions require edit_posts
+  - Subscribe-to-continue cookie is now signed (HMAC); secure download requires an active subscription and only serves files linked to a post
 
 4.3.13 26-11-28
 - Added preserve_value_when_hidden() for complex fields with device switcher

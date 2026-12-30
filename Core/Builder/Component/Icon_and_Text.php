@@ -83,7 +83,7 @@ class Icon_and_Text extends Component {
         $icon_wrapper_style = '';
         $alignment_prop = ($args['icon_position'] == 'top') ? 'justify-content' : 'align-items';
         $icon_wrapper_style .= $alignment_prop.':'.$args['icon_alignment'].';';
-        $icon_wrapper_style = ($icon_wrapper_style) ? 'style="'.$icon_wrapper_style.'"' : '';
+        $icon_wrapper_style = ($icon_wrapper_style) ? 'style="'.esc_attr($icon_wrapper_style).'"' : '';
 
         // Set Horizontal alignment
         if (isset($args['horizontal_alignment']) && $args['horizontal_alignment'] != '') {

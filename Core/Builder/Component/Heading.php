@@ -269,9 +269,9 @@ class Heading extends Component {
 
                 printf(
                     '<%1$s %2$s>%3$s</%1$s>',
-                    esc_attr($contents[$key]['html_tag']),
+                    Template_Engine::sanitize_html_tag($contents[$key]['html_tag'], 'h2'),
                     Template_Engine::generate_attributes( $contents[$key] ),
-                    do_shortcode(Handlebars::parse(nl2br($contents[$key]['content'])))
+                    do_shortcode(Handlebars::parse(wp_kses_post(nl2br($contents[$key]['content']))))
                 );
             }
         }

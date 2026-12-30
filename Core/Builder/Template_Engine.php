@@ -79,18 +79,33 @@ class Template_Engine{
         $attributes_string = '';
         if( !empty($attributes) ){
             foreach( $attributes as $key => $value ){
-                if ($value !== null){
-                    $attributes_string .= $key.'="'.esc_attr($value).'" ';
+                // Attribute names can come from component data: reject invalid names and inline event handlers
+                if ( ! is_string( $key ) || ! preg_match( '/^[a-zA-Z_:][-a-zA-Z0-9_:.]*$/', $key ) || stripos( $key, 'on' ) === 0 ) continue;
+                if ($value !== null && ! is_array( $value )){
+                    $escaped = in_array( strtolower( $key ), array( 'href', 'src', 'action', 'formaction', 'poster', 'xlink:href' ), true ) ? esc_url( $value ) : esc_attr( $value );
+                    $attributes_string .= $key.'="'.$escaped.'" ';
                 }
             }
         }
         return $attributes_string;
     }
 
+    /**
+     * Returns a safe HTML tag name. Tags come from component data, so only known tags are allowed.
+     */
+    public static function sanitize_html_tag( $tag, $default = 'div' ){
+        $allowed = array(
+            'div', 'section', 'article', 'aside', 'header', 'footer', 'main', 'nav', 'span', 'p',
+            'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a', 'button', 'form', 'ul', 'ol', 'li', 'figure', 'figcaption', 'blockquote',
+        );
+        $tag = is_string( $tag ) ? strtolower( trim( $tag ) ) : '';
+        return in_array( $tag, $allowed, true ) ? $tag : $default;
+    }
+
     public static function component_wrapper( $key, $args ){
         $attributes = self::generate_attributes( $args );
 
-        $html_tag = ( isset($args['html_tag']) && !empty($args['html_tag']) ) ? $args['html_tag'] : 'div';
+        $html_tag = self::sanitize_html_tag( $args['html_tag'] ?? '' );
         $action = Actions::get_code( $args );
         $clickable_area = ( isset($action['clickable_area']) ) ? $action['clickable_area'] : 'inner_content';
 

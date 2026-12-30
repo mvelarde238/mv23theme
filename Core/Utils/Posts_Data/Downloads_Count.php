@@ -2,7 +2,9 @@
 namespace Core\Utils\Posts_Data;
 
 class Downloads_Count{
-    private $version = '1.1.0';
+    use Rate_Limiter;
+
+    private $version = '1.2.0';
     private static $hooks_added = false;
     private static $registered_posttypes = array();
 
@@ -57,7 +59,7 @@ class Downloads_Count{
     }
 
     public static function ajax_download_count() {
-        if (!wp_verify_nonce( $_POST['nonce'], "global-nonce")) {
+        if (empty($_POST['nonce']) || !wp_verify_nonce( $_POST['nonce'], "global-nonce")) {
             wp_send_json_error("No naughty business please.");
         }
     
@@ -74,6 +76,11 @@ class Downloads_Count{
                 'post_id' => $post_id,
                 'post_type' => $post_type
             ));
+        }
+
+        // 10 downloads per IP/post every 10 minutes
+        if (!self::rate_limit_allows('download_count', $post_id, 10, 10 * MINUTE_IN_SECONDS)) {
+            self::send_rate_limit_error();
         }
 
         self::set_download_count($post_id);

@@ -205,7 +205,7 @@ class Carousel extends Component {
 		    foreach ($items as $item) {
                 $id = (isset($item['attributes']) && isset($item['attributes']['id'])) ? $item['attributes']['id'] : '';
                 echo '<div class="carousel__item--content">';
-                echo '<div id="'.$id.'" class="carousel__item components-wrapper">';
+                echo '<div id="'.esc_attr($id).'" class="carousel__item components-wrapper">';
                 echo Template_Engine::check_components( $item );
                 echo '</div>';
                 echo '</div>';
@@ -313,11 +313,11 @@ class Carousel extends Component {
             } else {
                 if( $required ){ ?>
                     <div class="carousel-controls tns-controls">
-                        <div class="go-to-prev-slide component icon-box" data-controls="prev" data-slider-uid="<?=$slider_uid?>">
-                            <i class="icon-box__icon fa <?=PREV_CAROUSEL_ICON?>"></i>
+                        <div class="go-to-prev-slide component icon-box" data-controls="prev"                         data-slider-uid="<?php echo esc_attr($slider_uid); ?>">
+                                                    <i class="icon-box__icon fa <?php echo esc_attr(PREV_CAROUSEL_ICON); ?>"></i>
                         </div>
-                        <div class="go-to-next-slide component icon-box" data-controls="next" data-slider-uid="<?=$slider_uid?>">
-                            <i class="icon-box__icon fa <?=NEXT_CAROUSEL_ICON?>"></i>
+                                                <div class="go-to-next-slide component icon-box" data-controls="next" data-slider-uid="<?php echo esc_attr($slider_uid); ?>">
+                                                    <i class="icon-box__icon fa <?php echo esc_attr(NEXT_CAROUSEL_ICON); ?>"></i>
                         </div>
                     </div>
                     <?php

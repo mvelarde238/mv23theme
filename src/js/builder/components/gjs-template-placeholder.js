@@ -45,6 +45,7 @@ window.gjsTemplatePlaceholder = function (editor) {
 					    url: BUILDER_GLOBALS.ajax_url,
 					    data : { 
 					        action:'load_templates_library_gallery',
+					        nonce: BUILDER_GLOBALS.nonce,
 					        categories: [ 'components' ] // for now we just have one category but this can be extended in the future
 					    },
 					    beforeSend: function(){
@@ -123,6 +124,7 @@ window.gjsTemplatePlaceholder = function (editor) {
 
                 let payload = { 
 		    	    action:'templates_library_item_action',
+		    	    nonce: BUILDER_GLOBALS.nonce,
 		    	    post_id: post_id,
 		    	    item_action: action
 		    	}

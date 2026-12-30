@@ -62,6 +62,8 @@ window.gjsAsyncComponent = function (editor, options) {
                     Object.assign(asyncData, callbackData);
                 }
 
+                asyncData['nonce'] = BUILDER_GLOBALS.nonce;
+
                 const useCache = model.get('__cache');
                 const cacheKey = useCache ? JSON.stringify(asyncData) : null;
                 const cached = useCache ? model.__asyncCache : null;
@@ -99,7 +101,7 @@ window.gjsAsyncComponent = function (editor, options) {
                     },
                     error: function(xhr, status, error) {
                         el.classList.remove('is-loading');
-                        console.error(`Error loading ${model.get('name')} component view:`, error);
+                        console.error(`Error loading %s component view:`, model.get('name'), error);
                     }
                 });
             },

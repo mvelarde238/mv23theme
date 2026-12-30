@@ -53,7 +53,7 @@ class Submit_Filter extends Component {
             // echo '<button type="button" class="listing-filter__reset" data-reset-url="'.esc_url( $form_action_url ).'">'.esc_html( $reset_button_text ).' <i class="fa fa-undo"></i></button>';
             echo '</span>';
         }
-        echo '<button type="submit" class="listing-filter__submit">'.$button_text.'</button>';
+        echo '<button type="submit" class="listing-filter__submit">'.esc_html($button_text).'</button>';
         echo Template_Engine::component_wrapper('end', $args);
 		return ob_get_clean();
 	}

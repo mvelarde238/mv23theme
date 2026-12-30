@@ -181,7 +181,7 @@ class Nav_Walker extends Walker_Nav_Menu{
             $item_output .= '<div id="megamenu-'.$item->ID.'" class="megamenu"';
             $item_output .= ' aria-label="'.esc_attr__('Megamenu for', 'mv23theme').' '.esc_attr($item->title).'">';
             $item_output .= '<div class="container">';
-            $item_output .= $page->the_content( $megamenu_id );
+            $item_output .= $page->the_content( $megamenu_id, array( 'megamenu' ) );
             $item_output .= '<a href="#" class="megamenu-close" aria-label="'.esc_attr__('Close megamenu', 'mv23theme').'"></a>';
             $item_output .= '</div></div>'; 
         }

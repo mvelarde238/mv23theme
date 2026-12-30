@@ -46,7 +46,7 @@ class Single_Template extends Component {
             ob_start();
             if( $single_template_id ){
                 $page = new Page();
-                $page_content = $page->the_content( $single_template_id );
+                $page_content = $page->the_content( $single_template_id, array( 'single_template' ) );
                 echo $page_content;
             } else {
                 // fallback to show the default content if no single template is connected to the current post type

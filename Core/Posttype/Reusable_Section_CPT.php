@@ -109,8 +109,12 @@ class Reusable_Section extends Component{
     public static function display( $args ){
         if( Template_Engine::is_restricted( $args ) ) return;
 
+        // The ID can come from component data: only published reusable sections can be rendered
+        $section_id = is_numeric( $args['reusable_section'] ?? null ) ? absint( $args['reusable_section'] ) : 0;
+        if( ! $section_id || get_post_type( $section_id ) !== 'reusable_section' || get_post_status( $section_id ) !== 'publish' ) return;
+
         $page = new Page();
-		$page_content = $page->the_content( $args['reusable_section'] );
+		$page_content = $page->the_content( $section_id );
         ob_start();
         echo Template_Engine::component_wrapper('start', $args);
         echo $page_content;

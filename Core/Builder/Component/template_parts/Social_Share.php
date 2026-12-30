@@ -190,7 +190,7 @@ class Social_Share extends Component {
         $output .= self::generate_buttons($selected_networks, 0, $limit);
         
         if( count($selected_networks) > $limit ) {
-            $output .= '<button class="modal-trigger" data-target="more-social-share-modal"><span><i class="bi '.$atts['more_icon'].'"></i></span> <span>'.$atts['more_text'].'</span></button>';
+            $output .= '<button class="modal-trigger" data-target="more-social-share-modal"><span><i class="bi '.esc_attr($atts['more_icon']).'"></i></span> <span>'.esc_html($atts['more_text']).'</span></button>';
         }
         
         $output .= '</div>';
